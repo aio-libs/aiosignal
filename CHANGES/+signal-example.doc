@@ -1,0 +1,1 @@
+Fix the typed signal example by registering a callback and freezing the signal before sending.

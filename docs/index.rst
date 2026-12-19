@@ -15,12 +15,23 @@ and dropping callbacks is forbidden.
 The only available operation is calling the previously registered
 callbacks by using ``await sig.send(data)``.
 
-The callback parameters, which should be passed in the ``.send()`` call, can be
-specified for a type checker::
+The type arguments to ``Signal`` describe the positional arguments of both
+the registered callbacks and ``send()``. Register the callback before
+freezing the signal.
 
-    signal = Signal[int, str](owner)
-    await signal.send(42, "foo")
+.. code-block:: python
 
+    import asyncio
+
+    from aiosignal import Signal
+
+    async def on_message(number: int, text: str) -> None:
+        print(number, text)
+
+    signal = Signal[int, str](owner=object())
+    signal.append(on_message)
+    signal.freeze()
+    asyncio.run(signal.send(42, "foo"))  # prints 42 foo
 
 For concrete usage examples see the :ref:`aiohttp:aiohttp-web-signals` section of the :doc:`aiohttp:web_advanced` chapter of the :doc:`aiohttp documentation <aiohttp:index>`.
 
