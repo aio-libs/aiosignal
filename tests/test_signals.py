@@ -1,3 +1,4 @@
+import copy
 import re
 import sys
 from unittest import mock
@@ -182,3 +183,54 @@ async def test_decorator_callback_dispatch_args_kwargs(owner: Owner) -> None:
 
     signal.freeze()
     await signal.send(*args, **kwargs)
+
+
+def test_copy(owner: Owner) -> None:
+    signal = Signal(owner)
+    callback = mock.Mock()
+    signal.append(callback)
+    signal.freeze()
+
+    copied = copy.copy(signal)
+
+    assert copied is not signal
+    assert copied._owner is owner
+    assert list(copied) == [callback]
+    assert copied.frozen
+
+
+def test_copy_unfrozen_is_independent(owner: Owner) -> None:
+    signal = Signal(owner)
+    copied = copy.copy(signal)
+    copied.append(mock.Mock())
+
+    assert len(signal) == 0
+    assert len(copied) == 1
+    assert not copied.frozen
+
+
+def test_deepcopy(owner: Owner) -> None:
+    signal = Signal(owner)
+    callback = mock.Mock()
+    signal.append(callback)
+    signal.freeze()
+
+    copied = copy.deepcopy(signal)
+
+    assert copied is not signal
+    assert copied._owner is not owner
+    assert isinstance(copied._owner, Owner)
+    assert len(copied) == 1
+    assert copied[0] is not callback
+    assert copied.frozen
+
+
+def test_deepcopy_owner_referencing_signal(owner: Owner) -> None:
+    signal = Signal(owner)
+    owner.signal = signal  # type: ignore[attr-defined]
+    signal.freeze()
+
+    copied = copy.deepcopy(signal)
+
+    assert copied._owner.signal is copied  # type: ignore[attr-defined]
+    assert copied.frozen
